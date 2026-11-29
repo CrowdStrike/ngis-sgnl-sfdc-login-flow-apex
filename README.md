@@ -135,7 +135,7 @@ Open **Continuous Identity Admin** from the App Launcher (requires `NGIS SGNL Lo
 
 ## Pre-login check
 
-When enabled, the flow evaluates the pre-login action before the picker renders:
+When enabled, the flow evaluates the pre-login action before the picker renders. The query's asset is the running org's 15-character Org Id, so policies can scope `login` to the org.
 
 - **Allow**: continue to the permission set picker.
 - **Deny**: fail closed. The page shows the denial message and signs the user out after the configured delay.

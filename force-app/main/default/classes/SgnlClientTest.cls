@@ -146,6 +146,35 @@ private class SgnlClientTest {
         Assert.isFalse(query.containsKey('assetId'), 'Null assetId must be omitted');
     }
 
+    @IsTest
+    static void send_includesIpAddressOnPrincipal() {
+        SgnlClient.ipAddressOverride = '172.217.22.14';
+        Mock m = new Mock(200, '{"decisions":[]}');
+        Test.setMock(HttpCalloutMock.class, m);
+
+        Test.startTest();
+        SgnlClient.searchPermissionSets('alice@example.com', 'org_search');
+        Test.stopTest();
+
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(m.lastRequest.getBody());
+        Map<String, Object> principal = (Map<String, Object>) body.get('principal');
+        Assert.areEqual('172.217.22.14', principal.get('ipAddress'));
+    }
+
+    @IsTest
+    static void send_omitsIpAddressWhenUnavailable() {
+        Mock m = new Mock(200, '{"decisions":[]}');
+        Test.setMock(HttpCalloutMock.class, m);
+
+        Test.startTest();
+        SgnlClient.searchPermissionSets('alice@example.com', 'org_search');
+        Test.stopTest();
+
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(m.lastRequest.getBody());
+        Map<String, Object> principal = (Map<String, Object>) body.get('principal');
+        Assert.isFalse(principal.containsKey('ipAddress'), 'No IP in tests, so the field must be omitted');
+    }
+
     // ---------------- allowedAssetIds ----------------
 
     private static SgnlClient.SearchResponse searchResponse(String body) {

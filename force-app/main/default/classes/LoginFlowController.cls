@@ -174,7 +174,7 @@ public with sharing class LoginFlowController {
     // ---------------------------------------------------------------
     private Boolean preflightLogin() {
         List<SgnlClient.Query> queries = new List<SgnlClient.Query>{
-            new SgnlClient.Query(cfg.preLoginAction, null)
+            new SgnlClient.Query(cfg.preLoginAction, SgnlClient.currentOrgId())
         };
         try {
             SgnlClient.EvaluateResponse res = SgnlClient.evaluate(SgnlClient.currentPrincipalId(), cfg.routingKeyEvaluate, queries);

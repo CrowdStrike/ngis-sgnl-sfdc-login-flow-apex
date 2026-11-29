@@ -246,6 +246,35 @@ private class LoginFlowControllerTest {
         Assert.areEqual(1, ctrl.availablePermSets.size());
     }
 
+    private class CaptureMock implements HttpCalloutMock {
+        public List<String> bodies = new List<String>();
+
+        public HttpResponse respond(HttpRequest req) {
+            bodies.add(req.getBody());
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(200);
+            res.setBody('{"decisions":[{"action":"login","decision":"Deny"}]}');
+            return res;
+        }
+    }
+
+    @IsTest
+    static void init_preflightSendsOrgIdAsAsset() {
+        useConfig(true);
+        CaptureMock mock = new CaptureMock();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Test.startTest();
+        new LoginFlowController().init();
+        Test.stopTest();
+
+        Assert.areEqual(1, mock.bodies.size());
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(mock.bodies[0]);
+        Map<String, Object> query = (Map<String, Object>) ((List<Object>) body.get('queries'))[0];
+        Assert.areEqual('login', query.get('action'));
+        Assert.areEqual(SgnlClient.currentOrgId(), query.get('assetId'));
+    }
+
     @IsTest
     static void init_whenPreflightDenies_setsDenied() {
         useConfig(true);

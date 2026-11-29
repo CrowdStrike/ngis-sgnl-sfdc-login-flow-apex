@@ -43,7 +43,9 @@ The token identifies the Salesforce org (one API client per org), not the user. 
 
 ## SGNL request and response shapes
 
-Both calls are `POST /v1/providers` with `context: { org, routingKey }`. `org` is the plain 15-character Org Id. The tenant's SGNL provider hook reads `{$.context.routingKey}`: one integration assignment matches `<orgid>_search` and routes to search, another matches `<orgid>_evaluate` and routes to access evaluation. No SGNL code knows the `_search`/`_evaluate` suffixes; they're tenant configuration. SGNL also copies `context` keys into policy fields, which is why each evaluation decision echoes `"org"`.
+Both calls are `POST /v1/providers` with `context: { org, routingKey }`.
+
+`principal` carries `id` (the username) and, when known, `ipAddress`, the sign-in IP SGNL accepts as a first-class principal field. `SgnlClient.currentIpAddress()` reads `SourceIp` from `Auth.SessionManagement.getCurrentSession()` and falls back to the `X-Salesforce-SIP` request header. If neither is available the field is omitted rather than failing the login, so a policy that requires an IP decides what a missing one means. `org` is the plain 15-character Org Id. The tenant's SGNL provider hook reads `{$.context.routingKey}`: one integration assignment matches `<orgid>_search` and routes to search, another matches `<orgid>_evaluate` and routes to access evaluation. No SGNL code knows the `_search`/`_evaluate` suffixes; they're tenant configuration. SGNL also copies `context` keys into policy fields, which is why each evaluation decision echoes `"org"`.
 
 ### Why there's a separate routing key
 
@@ -109,6 +111,8 @@ Failures are logged with `System.debug(LoggingLevel.ERROR, 'SGNL login flow <ste
 ---
 
 ## The pre-login denial flow
+
+The pre-login query is `{ action: <Pre-Login Action>, assetId: <15-char Org Id> }` on the evaluate route. The decision must echo the same asset id, if it echoes one at all, for `allAllowed()` to accept it.
 
 ### Why we don't call `finishLoginFlow()` on deny
 
