@@ -33,6 +33,8 @@ public with sharing class SgnlClient {
     // room left so the page can still render an error.
     @TestVisible private static Long calloutBudgetMs = 110000;
 
+    @TestVisible private static String ipAddressOverride;
+
     public class SgnlException extends Exception {}
 
     // ---------------- Request shapes ----------------
@@ -49,6 +51,7 @@ public with sharing class SgnlClient {
 
     public class Principal {
         public String id;
+        public String ipAddress;
     }
 
     public class Context {
@@ -113,13 +116,41 @@ public with sharing class SgnlClient {
     }
 
     /**
+     * The sign-in IP of the running user's session, or null when it can't be
+     * determined. Sent as principal.ipAddress; a missing IP must not break
+     * login, so the policy decides what an absent value means.
+     */
+    public static String currentIpAddress() {
+        if (ipAddressOverride != null) {
+            return ipAddressOverride;
+        }
+        try {
+            String ip = Auth.SessionManagement.getCurrentSession().get('SourceIp');
+            if (String.isNotBlank(ip)) {
+                return ip;
+            }
+        } catch (Exception e) {
+            // getCurrentSession() throws when there is no session (tests, async)
+        }
+        PageReference page = ApexPages.currentPage();
+        if (page != null) {
+            String ip = page.getHeaders().get('X-Salesforce-SIP');
+            if (String.isNotBlank(ip)) {
+                return ip;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Raw POST. Throws CalloutException on network or token-fetch failure;
      * does not inspect the response. Used by the admin Test Connection.
      */
     public static HttpResponse send(String principalId, String routingKey, List<Query> queries) {
         Request body = new Request();
-        body.principal          = new Principal();
-        body.principal.id       = principalId;
+        body.principal           = new Principal();
+        body.principal.id        = principalId;
+        body.principal.ipAddress = currentIpAddress();
         body.queries            = queries;
         body.context            = new Context();
         body.context.org        = currentOrgId();
