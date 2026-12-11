@@ -175,10 +175,14 @@ end. Don't choose the profile your own admin account uses.
 Profiles with active users:
 EOF
 # "Name<TAB>count" per profile; a failed query just means no list.
-mapfile -t PROFILE_ROWS < <(sf data query --target-org "$ORG_ALIAS" \
+# (while/read rather than mapfile, which needs bash 4+; macOS ships bash 3.2.)
+PROFILE_ROWS=()
+while IFS= read -r row; do
+  PROFILE_ROWS+=("$row")
+done < <(sf data query --target-org "$ORG_ALIAS" \
   --query "SELECT Profile.Name, COUNT(Id) FROM User WHERE IsActive = true GROUP BY Profile.Name ORDER BY Profile.Name" \
   --json 2>/dev/null | jq -r '.result.records[]? | select(.Name != null) | "\(.Name)\t\(.expr0)"' || true)
-for i in "${!PROFILE_ROWS[@]}"; do
+for ((i = 0; i < ${#PROFILE_ROWS[@]}; i++)); do
   printf '  %2d) %s (%s active)\n' "$((i + 1))" "${PROFILE_ROWS[$i]%%$'\t'*}" "${PROFILE_ROWS[$i]##*$'\t'}"
 done
 echo
