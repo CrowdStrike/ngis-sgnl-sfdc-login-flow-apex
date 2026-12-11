@@ -48,7 +48,9 @@ Salesforce Screen Flows are the out-of-the-box tool for Login Flows, but they ge
 
 **Tools**
 
-- Salesforce CLI: `npm install --global @salesforce/cli`
+- Salesforce CLI: 
+  - From NPM: `npm install --global @salesforce/cli`
+  - From salesforce.com: https://developer.salesforce.com/tools/salesforcecli
 - `jq`
 - A target org (sandbox, scratch org, or Developer Edition), authenticated: `sf org login web --alias <name>`
 
