@@ -1,4 +1,9 @@
-# ngis-sgnl-sfdc-login-flow-apex
+# Next-Gen Identity Security - Salesforce Login Flow
+
+[![Latest release](https://img.shields.io/github/v/release/CrowdStrike/ngis-sgnl-sfdc-login-flow-apex?sort=semver)](https://github.com/CrowdStrike/ngis-sgnl-sfdc-login-flow-apex/releases/latest)
+[![CI](https://github.com/CrowdStrike/ngis-sgnl-sfdc-login-flow-apex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CrowdStrike/ngis-sgnl-sfdc-login-flow-apex/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Salesforce API](https://img.shields.io/badge/Salesforce%20API-v67.0-00A1E0?logo=salesforce&logoColor=white)](sfdx-project.json)
 
 A Salesforce Login Flow, implemented in Apex and Visualforce, that asks NGIS which session-based permission sets a user may activate, lets the user pick from them at login, re-validates the selection with NGIS, and activates the approved permission sets for that session only.
 
@@ -47,7 +52,7 @@ Salesforce Screen Flows are the out-of-the-box tool for Login Flows, but they ge
 - `jq`
 - A target org (sandbox, scratch org, or Developer Edition), authenticated: `sf org login web --alias <name>`
 
-**CrowdStrike / SGNL**
+**Falcon Platform**
 
 - A Falcon API client (client id and secret) with the `sgnl-access:read` scope.
 - That API client mapped to your Enforcement Point.
@@ -85,7 +90,7 @@ It prompts for:
 
 1. **Org alias**: the `sf` alias you authenticated
 2. **Falcon cloud**: US-1, US-2 or EU-1, or another `access.<cloud>.crowdstrike.com` host. The token host `api.<cloud>.crowdstrike.com` is derived from it. One cloud per org.
-3. **Falcon client id and secret**: optional; leave blank to set them in Setup later. The script first lists what the API client needs: the `sgnl-access:read` scope, one client per org, and a mapping to your SGNL provider.
+3. **Falcon client id and secret**: optional; leave blank to set them in Setup later. The script first lists what the API client needs: the `sgnl-access:read` scope, one client per org, and a mapping to your Enforcement Point.
 4. **Profiles**: one or more, by number or name, separated by commas (for example `4,5`), from a list of profiles with active users. Choose the profiles whose users should see the permission set picker, not the one your admin account uses.
 5. **Pre-login check**: optional
 
@@ -121,7 +126,7 @@ To change a value: **Setup → Custom Metadata Types → Login Flow Config → M
 | Field | Default | What it does |
 |-------|---------|--------------|
 | **Pre-Login Check Enabled** | off | Evaluate the pre-login action before showing the picker |
-| **Pre-Login Action** | `login` | SGNL action for the pre-login check |
+| **Pre-Login Action** | `login` | policy snippet action for the pre-login check |
 | **Denial Message** | generic message | Shown when the pre-login check denies |
 | **Denial Auto Logout Seconds** | 10 (1 to 600) | How long the denial message shows before sign-out |
 
@@ -129,7 +134,7 @@ The routing keys aren't configurable. They're always the running org's 15-charac
 
 ### Admin page
 
-Open **Continuous Identity Admin** from the App Launcher (requires `NGIS SGNL Login Flow Admin`). It shows the saved configuration, and the application Id path and two application Ids to enter on the SGNL provider hook for this org. Its **Test Connection** button runs the login's permission set search as you and shows the raw response and a hint on failure. A **Setup Checklist** below shows whether the client credentials are set, what to enter on the SGNL provider hook, the Test Connection result, and how to attach the Login Flow, with links to the Setup pages.
+Open **Continuous Identity Admin** from the App Launcher (requires `NGIS SGNL Login Flow Admin`). It shows the saved configuration, and the application Id path and two application Ids to enter on the NGIS Enforcement Point for this org. Its **Test Connection** button runs the login's permission set search as you and shows the raw response and a hint on failure. A **Setup Checklist** below shows whether the client credentials are set, what to enter on the NGIS Enforcement Point, the Test Connection result, and how to attach the Login Flow, with links to the Setup pages.
 
 ---
 
@@ -140,7 +145,7 @@ When enabled, the flow evaluates the pre-login action before the picker renders.
 - **Allow**: continue to the permission set picker.
 - **Deny**: fail closed. The page shows the denial message and signs the user out after the configured delay.
 
-Due to the default configuration to fail-closed if a decision cannot be reached, turn the check off if you need availability during an outage.
+The check fails closed when no decision can be reached.
 
 ---
 
@@ -184,13 +189,13 @@ sf project deploy validate --source-dir force-app --source-dir sgnl-credentials 
 - The user's profile doesn't have access to the `LoginFlowPermSets` page or the flow's Apex classes. This happens if the Login Flow was attached to a profile the bootstrap script didn't set up. Rerun the script for that profile, or grant the access in Setup (see [Manual deployment](#manual-deployment)), then have the user log in again.
 
 **"Unable to load permission sets right now" on the login page, or Test Connection fails with HTTP 0**
-- The callout failed before reaching SGNL. Check the client id and secret on `NGIS_SGNL_Principal`, that the token URL (`api.<cloud>`) and Named Credential URL (`access.<cloud>`) match your Falcon cloud, and that the user's profile has the `NGIS_SGNL_Principal` credential principal access (or, for Test Connection, that you have `NGIS SGNL Login Flow Admin`).
+- The callout failed before reaching the Falcon Platform. Check the client id and secret on `NGIS_SGNL_Principal`, that the token URL (`api.<cloud>`) and Named Credential URL (`access.<cloud>`) match your Falcon cloud, and that the user's profile has the `NGIS_SGNL_Principal` credential principal access (or, for Test Connection, that you have `NGIS SGNL Login Flow Admin`).
 
 **Test Connection returns HTTP 401 or 403**
 - The authorizer rejected the token. Check the Falcon API client has `sgnl-access:read` and is mapped to your SGNL provider.
 
 **The user logs straight in with no permission set picker**
-- SGNL allowed no permission set the user can activate. Check that SGNL recognizes the user (the Salesforce username must match the principal SGNL expects), that a policy allows `activate` on the sets, that the sets are session-based and assigned to the user, and that the provider hook's application Ids match the ones on the admin page. The debug log line `SGNL login flow: SGNL allowed N permission sets; M are offered.` shows which step dropped them.
+- NGIS allowed no permission set the user can activate. Check that SGNL recognizes the user (the Salesforce username must match the principal SGNL expects), that a policy allows `activate` on the sets, that the sets are session-based and assigned to the user, and that the provider hook's application Ids match the ones on the admin page. The debug log line `SGNL login flow: SGNL allowed N permission sets; M are offered.` shows which step dropped them.
 
 **The picker is skipped even though SGNL returns permission sets**
 - The flow only offers session-based permission sets assigned to the user. Check **Session Activation Required** and the user's assignments.
@@ -199,7 +204,7 @@ sf project deploy validate --source-dir force-app --source-dir sgnl-credentials 
 - With the pre-login check on, any SGNL or credential failure denies. Turn the check off in the config record, then fix connectivity using Test Connection.
 
 **"Your permitted access has changed" after submitting**
-- SGNL denied at least one selected permission set at submit time, or an assignment was removed while the page was open. Nothing was activated. The search and the submit use the same `activate` policy, so a set that was offered and then denied means the user's access changed between page load and submit.
+- NGIS denied at least one selected permission set at submit time, or an assignment was removed while the page was open. Nothing was activated. The search and the submit use the same `activate` policy, so a set that was offered and then denied means the user's access changed between page load and submit.
 
 **"Your selection was approved but could not be activated"**
 - The `SessionPermSetActivation` insert failed. Check the debug log for `SGNL login flow activate failed`. Make sure the Login Flow is on the primary login policy.
